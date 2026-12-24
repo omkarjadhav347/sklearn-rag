@@ -1,0 +1,3 @@
+# scikit-learn commit the evaluation set is valid against.
+commit: 3426b1c6a974eff135d8a36291f96203fad0a4db
+date: 2026-12-20

@@ -1,0 +1,7 @@
+# Chunking + TF-IDF baseline: standard library only.
+# Embedding retrieval:
+fastembed
+numpy
+# Reranking uses fastembed's cross-encoder (no extra dependency).
+# Later (Week 2+), pin versions you actually tested:
+# rank-bm25               # hybrid search
