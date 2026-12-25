@@ -106,6 +106,20 @@ python scripts\demo.py scikit-learn
 Interactive: ask many questions, pipeline loads once. Add
 `--retrieval-only` to skip the API and just see retrieved chunks.
 
+**Web demo (Streamlit):**
+
+```
+set GEMINI_API_KEY=your-key-here
+streamlit run streamlit_app.py
+```
+
+Opens in your browser: type a question, see the retrieved chunks
+with citations, the cited answer, and the citation check. The
+retrieval-only toggle works without an API key. The scikit-learn
+clone must sit next to `streamlit_app.py` (folder named
+`scikit-learn`), same as the CLI demo. First load indexes 1,111
+chunks; the pipeline stays loaded between questions.
+
 ## Layout
 
 ```
@@ -125,6 +139,7 @@ scripts/faithfulness_audit.py  audit saved answers, write a human review sheet
 src/method_boost.py       post-rerank bonus for named-class method chunks
 scripts/eval_method_boost.py  method-boost sweep (headline 0.76 result)
 scripts/demo.py           interactive demo, pipeline loads once
+streamlit_app.py          Streamlit web demo: question -> chunks -> cited answer
 scripts/ask.py            end-to-end: question -> retrieved chunks -> cited answer
 eval/questions_expanded.jsonl 50-question benchmark (expected + acceptable symbols)
 eval/seed_questions.jsonl original 5 seed questions

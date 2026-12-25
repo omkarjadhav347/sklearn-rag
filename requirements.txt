@@ -3,5 +3,7 @@
 fastembed
 numpy
 # Reranking uses fastembed's cross-encoder (no extra dependency).
+# Web demo (streamlit_app.py):
+streamlit
 # Later (Week 2+), pin versions you actually tested:
 # rank-bm25               # hybrid search
