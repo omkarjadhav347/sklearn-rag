@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Streamlit web UI for sklearn-rag.
+
+Run locally:
+    pip install streamlit
+    set GEMINI_API_KEY=your-key-here
+    streamlit run streamlit_app.py
+
+Opens in your browser: type a question, see retrieved chunks with
+citations, the cited answer, and the citation check. Retrieval-only
+mode works without an API key. The scikit-learn clone must sit next
+to this file (folder named scikit-learn), same as the CLI demo.
+"""
+
+import os
+from pathlib import Path
+
+import streamlit as st
+
+from src.chunker import chunk_tree
+from src.embedding_retriever import EmbeddingRetriever
+from src.generator import generate_answer, validate_citations
+from src.inheritance import build_alias_map
+from src.method_boost import apply_method_boost
+from src.reranker import CrossEncoderReranker
+
+EVAL_MODULES = ["ensemble", "linear_model", "preprocessing", "model_selection"]
+EXAMPLES = [
+    "Where is RandomForestClassifier's fitting implemented?",
+    "How does train_test_split shuffle the data?",
+    "Where is GridSearchCV's fit loop implemented?",
+    "How does StandardScaler compute mean and variance?",
+]
+
+
+@st.cache_resource(show_spinner="Indexing 1,111 chunks (first run only)…")
+def load_pipeline():
+    repo = Path(__file__).resolve().parent / "scikit-learn"
+    chunks = []
+    for module in EVAL_MODULES:
+        module_chunks = chunk_tree(repo / "sklearn" / module)
+        for c in module_chunks:
+            c.path = f"sklearn/{module}/{c.path}"
+        chunks.extend(module_chunks)
+    alias_map = build_alias_map(chunks)
+    embeddings = EmbeddingRetriever(chunks, inheritance_aliases=True)
+    reranker = CrossEncoderReranker(text_mode="signpost", alias_map=alias_map)
+    return embeddings, reranker, alias_map, len(chunks)
+
+
+st.set_page_config(page_title="sklearn-rag", page_icon="🔍")
+st.title("sklearn-rag")
+st.caption("Ask the scikit-learn codebase — answers with exact file/line "
+           "citations. Strict Recall@5 0.76 · citation validity 0.99 "
+           "(50-question benchmark).")
+
+embeddings, reranker, alias_map, n_chunks = load_pipeline()
+st.success(f"{n_chunks} chunks indexed")
+
+retrieval_only = st.toggle(
+    "Retrieval only (no API key needed)",
+    value=not bool(os.environ.get("GEMINI_API_KEY")))
+question = st.text_input("Your question", placeholder=EXAMPLES[2])
+st.caption("Try: " + " · ".join(EXAMPLES))
+
+if st.button("Ask", type="primary") and question.strip():
+    pool = embeddings.search(question, k=20)
+    top = apply_method_boost(
+        question, reranker.rerank(question, pool, k=20), alias_map)[:5]
+    top_chunks = [c for c, _ in top]
+    st.subheader("Retrieved chunks")
+    for i, (c, score) in enumerate(top, start=1):
+        st.markdown(f"{i}. **{c.qualified_name}** "
+                    f"`[{c.citation}]` · score {score:.3f}")
+    if retrieval_only:
+        st.info("Retrieval-only mode: set GEMINI_API_KEY and turn the "
+                "toggle off for cited answers.")
+    else:
+        with st.spinner("Generating cited answer…"):
+            answer = generate_answer(question, top_chunks)
+        st.subheader("Answer")
+        st.markdown(answer)
+        check = validate_citations(answer, top_chunks)
+        st.metric("Citation check",
+                  f"{len(check['valid'])}/{len(check['cited'])} valid")
+        if check["hallucinated"]:
+            st.warning(f"Hallucinated citations: {check['hallucinated']}")
