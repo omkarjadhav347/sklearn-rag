@@ -65,28 +65,13 @@ st.caption("Ask the scikit-learn codebase — answers with exact file/line "
            "citations. Strict Recall@5 0.76 · citation validity 0.99 "
            "(50-question benchmark).")
 
-with st.expander("ℹ️ About this demo — what is scikit-learn? What is a chunk?"):
-    st.markdown(
-        "**scikit-learn** is Python's most widely used machine-learning "
-        "library — RandomForest, LogisticRegression, GridSearchCV, "
-        "StandardScaler and hundreds more estimators, built by a large "
-        "open-source community. Its codebase is huge, and key logic often "
-        "lives in parent classes (for example, `SGDClassifier` has no "
-        "`fit` of its own; the loop is in `BaseSGD`).\n\n"
-        "A **chunk** here is one unit of that code — a single class, "
-        "function or method — stored with its file path, qualified name, "
-        "exact line range, signature, docstring and source. This demo "
-        "indexes **1,111 chunks** from four modules (ensemble, "
-        "linear_model, preprocessing, model_selection).\n\n"
-        "**What to ask:** code questions — *Where is GridSearchCV's fit "
-        "loop implemented? How does train_test_split shuffle?* Every "
-        "answer cites exact file/line ranges you can verify.\n\n"
-        "**What it won't do:** general-knowledge questions (*What is "
-        "machine learning?*) — by design it only answers from retrieved "
-        "code, and refuses honestly instead of inventing an answer. "
-        "Measured quality: strict Recall@5 0.76, citation validity 0.99 "
-        "on a verified 50-question benchmark."
-    )
+
+# Streamlit Cloud Secrets -> environment, so the generator finds the key.
+try:
+    if "GEMINI_API_KEY" in st.secrets:
+        os.environ["GEMINI_API_KEY"] = st.secrets["GEMINI_API_KEY"]
+except Exception:
+    pass
 
 embeddings, reranker, alias_map, n_chunks = load_pipeline()
 st.success(f"{n_chunks} chunks indexed")
