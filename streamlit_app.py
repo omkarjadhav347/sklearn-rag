@@ -36,6 +36,17 @@ EXAMPLES = [
 @st.cache_resource(show_spinner="Indexing 1,111 chunks (first run only)…")
 def load_pipeline():
     repo = Path(__file__).resolve().parent / "scikit-learn"
+    if not (repo / "sklearn").exists():
+        # Streamlit Cloud: no local clone. Sparse-clone only the four
+        # eval modules at the pinned commit.
+        import subprocess
+        subprocess.run(
+            ["git", "clone", "--depth", "1", "--filter=blob:none",
+             "--sparse", "https://github.com/scikit-learn/scikit-learn.git",
+             str(repo)], check=True)
+        subprocess.run(
+            ["git", "-C", str(repo), "sparse-checkout", "set"] +
+            [f"sklearn/{m}" for m in EVAL_MODULES], check=True)
     chunks = []
     for module in EVAL_MODULES:
         module_chunks = chunk_tree(repo / "sklearn" / module)
